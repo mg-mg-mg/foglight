@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { handRect } from './game/src/draw/hud.js';
+import { LAYOUT, W } from './game/src/theme.js';
 import { shotFromQuery, demoIsFrozen } from './game/src/shots.js';
 import { buildDeck } from './game/src/cards.js';
 import { settlePost, settleRound } from './game/src/rules.js';
@@ -72,11 +74,19 @@ test('all posts score before checking the outcome', () => {
   assert.equal(state.rival.light, 13);
 });
 
-test('table shot keeps catalogue cards and logs only the first two posts', () => {
+test('table shot logs every seat and freezes the Snuffer’s plan', () => {
   const { state } = shotFromQuery('?shot=table&seed=7');
   assert.ok(demoIsFrozen(state));
-  assert.deepEqual(state.posts[0].rival, card('tide-6'));
-  assert.deepEqual(state.playLog.map(entry => entry.post), [0, 0, 1, 1]);
+  assert.deepEqual(settleRound(state).posts.map(p => [p.yourPower, p.rivalPower]), [[11, 7], [8, 11], [6, 8]]);
+  assert.deepEqual(state.playLog.map(entry => entry.post), [0, 0, 1, 1, 2, 2]);
   for (const { side, post, card } of state.playLog) assert.equal(card, state.posts[post][side]);
-  assert.equal(state.intent, null);
+  assert.deepEqual(state.intent, { cardId: 'thorn-8', postIndex: 2, reason: "It wants Post III's 3 Glow" });
+});
+
+test('open rival hands fit beside the intent panel even after a pass', () => {
+  const start = handRect('rival', 6, 0).x;
+  for (const count of [6, 7, 8]) {
+    const last = handRect('rival', count, count - 1);
+    assert.ok(last.x + last.w < W - start - LAYOUT.intent.w);
+  }
 });

@@ -123,9 +123,9 @@ function drawRules(ctx, hand) {
 function drawLegend(ctx) {
   ctx.save();
   ctx.textAlign = 'left';
-  ctx.font = `bold 14px ${FONT.body}`;
+  ctx.font = `bold 20px ${FONT.body}`;
   Object.entries(WICKS).forEach(([wick, { name, color }], i) => {
-    const x = 149 + i * 112;
+    const x = 53 + i * 135;
     roundRect(ctx, x - 17, 561, 34, 34, 8);
     ctx.fillStyle = sky;
     ctx.fill();
@@ -136,15 +136,15 @@ function drawLegend(ctx) {
     ctx.fillText(name, x + 24, 578);
   });
   ctx.fillStyle = brass;
-  ctx.fillRect(571, 562, 1, 32);
+  ctx.fillRect(563, 562, 1, 32);
   Object.keys(CHARM_TEXT).forEach((charm, i) => {
-    const x = 613 + i * 112;
+    const x = 600 + i * 137;
     drawCharmIcon(ctx, charm, x, 578, 22, lamp);
     ctx.fillStyle = cream;
     ctx.fillText(charm.toUpperCase(), x + 20, 578);
   });
   ctx.restore();
-  ctx.font = `bold 14px ${FONT.body}`;
+  ctx.font = `bold 20px ${FONT.body}`;
   ctx.letterSpacing = '2px';
   ctx.fillStyle = lamp;
   ctx.fillText('OPEN HANDS: YOU SEE EVERY CARD THE SNUFFER HOLDS', center, 632);

@@ -10,7 +10,7 @@ const gaugeX = 180, gaugeY = 32, gaugeW = 220, gaugeH = 20, radius = 8;
 const oilMax = 20, oilY = 19, numberGap = 14, numberSize = 22, tickH = 6;
 const sparksY = 70, pipStart = 84, pipGap = 24, pipRadius = 5, sparksMax = 6;
 const lightY = 10, scoreY = 36, scoreGap = 22, scoreSize = 40, dashSize = 28;
-const roundY = 63, turnY = 81, hazeRadius = 160;
+const roundY = 76, hazeRadius = 160;
 const small = 12, body = 13, roundSize = 14, labelSize = 20;
 const panelX = W - margin - panel.w, inset = 16, headerY = 17, labelY = 46;
 const symbolSize = 22, symbolGap = 32, targetY = 73, reasonY = 96, lineH = 17;
@@ -24,6 +24,11 @@ function label(ctx, text, x, y, size, color = brass, align = 'left', font = FONT
   ctx.textBaseline = 'middle';
   ctx.font = `bold ${size}px ${font}`;
   ctx.fillText(text, x, y);
+}
+
+export function oilAnchor(side) {
+  const center = gaugeX + gaugeW / 2;
+  return { x: side === 'you' ? center : W - center, y: gaugeY + gaugeH / 2 };
 }
 
 function drawKeeper(ctx, state, side) {
@@ -51,7 +56,15 @@ function drawKeeper(ctx, state, side) {
   ctx.restore();
   ctx.strokeStyle = brass;
   ctx.stroke();
-  if (rival) return;
+  if (rival) {
+    if (state.demo?.note) {
+      roundRect(ctx, x - 10, sparksY - 12, gaugeW + 20, 24, 5);
+      ctx.fillStyle = COLORS.cloth;
+      ctx.fill();
+      label(ctx, state.demo.note, x + gaugeW / 2, sparksY, small, brass, 'center');
+    }
+    return;
+  }
 
   label(ctx, 'SPARKS', x, sparksY, small);
   ctx.fillStyle = lamp;
@@ -85,11 +98,21 @@ export function drawHud(ctx, state, clock) {
   label(ctx, a, center - scoreGap, scoreY, scoreSize, a > b ? lamp : cream, 'right', FONT.display);
   label(ctx, '–', center, scoreY, dashSize, cream, 'center', FONT.display);
   label(ctx, b, center + scoreGap, scoreY, scoreSize, b > a ? lamp : cream, 'left', FONT.display);
-  label(ctx, `ROUND ${state.round} / 6`, center, roundY, roundSize, cream, 'center');
+  ctx.fillStyle = COLORS.cloth;
+  ctx.fillRect(center - 130, 55, 260, 8);
+  ctx.fillStyle = lamp;
+  ctx.fillRect(center, 55, -130 * Math.min(a, 12) / 12, 8);
+  ctx.fillStyle = '#8cb4d4';
+  ctx.fillRect(center, 55, 130 * Math.min(b, 12) / 12, 8);
+  ctx.fillStyle = sky;
+  ctx.fillRect(center - 1, 55, 2, 8);
+  label(ctx, '12', center - 136, 59, 11, cream, 'right');
+  label(ctx, '12', center + 136, 59, 11, cream);
+  label(ctx, `ROUND ${state.round} / 6`, center - 8, roundY, roundSize, cream, 'right');
   if (state.phase === 'hand') {
     ctx.globalAlpha *= .83 + .17 * Math.sin(clock * 4);
     ctx.letterSpacing = tracking;
-    label(ctx, state.turn === 'you' ? 'YOUR TURN' : 'THE SNUFFER MOVES', center, turnY, small, lamp, 'center');
+    label(ctx, state.turn === 'you' ? 'YOUR TURN' : 'THE SNUFFER MOVES', center + 8, roundY, small, lamp);
   }
   ctx.restore();
 }
@@ -110,7 +133,7 @@ function drawReason(ctx, reason) {
 
 export function drawIntent(ctx, state, intent, clock) {
   ctx.save();
-  ctx.translate(panelX, rivalHand.y);
+  ctx.translate(panelX, panel.y);
   roundRect(ctx, 0, 0, panel.w, panel.h, radius);
   ctx.fillStyle = sky + 'ed';
   ctx.strokeStyle = brass;
@@ -118,7 +141,7 @@ export function drawIntent(ctx, state, intent, clock) {
   ctx.fill();
   ctx.stroke();
   ctx.letterSpacing = tracking;
-  label(ctx, state.demo?.note ? 'THE SNUFFER' : 'THE SNUFFER READIES', inset, headerY, body);
+  label(ctx, 'THE SNUFFER READIES', inset, headerY, body);
   ctx.letterSpacing = '0px';
   const card = intent && state.rival.hand.find(item => item.id === intent.cardId);
   if (card) {
@@ -129,8 +152,6 @@ export function drawIntent(ctx, state, intent, clock) {
     const post = state.posts[intent.postIndex];
     label(ctx, `→ POST ${'I'.repeat(intent.postIndex + 1)} · +${post.glow} LIGHT`, inset, targetY, roundSize, lamp);
     drawReason(ctx, intent.reason);
-  } else if (state.demo?.note) {
-    label(ctx, state.demo.note, inset, readingY, labelSize, cream);
   } else {
     ctx.globalAlpha *= .8 + .2 * Math.sin(clock * 3);
     label(ctx, 'READING THE FOG…', inset, readingY, labelSize, cream);
@@ -145,7 +166,7 @@ export function drawFooter(ctx, text = rule) {
   ctx.fillStyle = brass;
   ctx.fillRect(0, footer.y, W, hairline);
   const y = footer.y + footer.h / 2;
-  label(ctx, text, nameX, y, body, cream);
+  label(ctx, text, nameX, y, 16, cream);
   ctx.letterSpacing = tracking;
   label(ctx, contents, W - nameX, y, small, brass, 'right');
   ctx.restore();
@@ -155,7 +176,8 @@ export const passButton = { x: 1090, y: 690, w: 130, h: 40 };
 
 export function handRect(side, count, index) {
   const player = side === 'you';
-  const { cardW: w, cardH: h, gap, y } = player ? yourHand : rivalHand;
+  const { cardW, cardH: h, gap, y } = player ? yourHand : rivalHand;
+  const w = player ? cardW : Math.min(cardW, (panelX - margin) / count - gap);
   const step = w + gap;
   const width = count * step - gap;
   const start = player ? Math.min((W - width) / 2, passButton.x - gap - width) : margin;
@@ -163,8 +185,12 @@ export function handRect(side, count, index) {
 }
 
 export function drawHands(ctx, state, clock, hover) {
+  label(ctx, '1·2·3 play · ←/→ choose · Enter best post · P pass · M sound',
+    handRect('you', state.you.hand.length, 0).x + 94, yourHand.y - 20, small, cream);
   for (const side of ['rival', 'you']) {
     const player = side === 'you', hand = state[side].hand;
+    label(ctx, player ? 'YOUR HAND' : 'THE SNUFFER · HAND OPEN — YOU SEE EVERY CARD',
+      handRect(side, hand.length, 0).x, player ? yourHand.y - 20 : rivalHand.y - 8, 11);
     hand.forEach((card, i) => {
       const { x, y, w, h } = handRect(side, hand.length, i);
       const dim = card.cost > state.sparks[side], raised = player && i === hover;

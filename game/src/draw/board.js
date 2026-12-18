@@ -1,4 +1,5 @@
-import { COLORS, FONT, LAYOUT, roundRect } from '../theme.js';
+import { COLORS, FONT, WICKS, LAYOUT, roundRect } from '../theme.js';
+import { haze } from './scenery.js';
 import { powerOf } from '../rules.js';
 import { drawCard, drawLantern, drawWickGlyph } from './card.js';
 
@@ -20,7 +21,8 @@ function drawLight(ctx, x, winner) {
   }
   const beam = ctx.createLinearGradient(0, y, 0, tagY);
   beam.addColorStop(0, lamp + '00');
-  beam.addColorStop(1, lamp + '2e');
+  beam.addColorStop(.36, lamp + '2e');
+  beam.addColorStop(1, lamp + '52');
   ctx.fillStyle = beam;
   ctx.beginPath();
   ctx.moveTo(x - cardW / 2, tagY);
@@ -31,23 +33,64 @@ function drawLight(ctx, x, winner) {
   ctx.restore();
 }
 
-function drawTag(ctx, post, index, x, lit, gutted) {
+export function floatLight(effects, index, text) {
+  effects.float(text, centers[index] + cardW / 2 + 8, tagY + tagH / 2, lamp, { align: 'left' });
+}
+
+function drawStake(ctx, right, choke) {
+  const top = tagY + tagH + 4;
+  ctx.fillStyle = brass;
+  ctx.fillRect(right - 1, tagY + tagH / 2, 10, 1);
+  ctx.fillRect(right + 8, tagY + tagH / 2, 1, 15);
+  ctx.fillRect(right + 6, top, 116, 22);
+  ctx.font = `bold 12px ${FONT.body}`;
+  ctx.fillStyle = sky;
+  ctx.fillText('+3 LIGHT AT STAKE', right + 64, top + 12, 110);
+  if (choke) {
+    ctx.fillRect(right + 124, top, 134, 22);
+    ctx.fillStyle = WICKS.ember.color;
+    ctx.fillText('CHOKE ARMED −2 OIL', right + 191, top + 12, 128);
+  }
+}
+
+function drawTag(ctx, post, index, x, winner, yours, theirs) {
   const left = x - cardW / 2, mid = tagY + tagH / 2;
-  const metal = gutted ? cold : lit ? lamp : brass;
+  const paired = post.you && post.rival;
+  const gutted = winner === null;
+  const status = !paired ? 'OPEN' : gutted ? 'GUTTERED' : winner ? 'LIT' : 'OPEN';
+  const end = status === 'LIT' ? 80 : status === 'OPEN' ? 73 : 65;
+  const metal = gutted ? cold : winner ? lamp : brass;
   roundRect(ctx, left + .5, tagY + .5, cardW - 1, tagH - 1, 5);
   ctx.lineWidth = 1;
-  ctx.fillStyle = lit ? lamp : sky;
+  ctx.fillStyle = sky;
   ctx.fill();
   ctx.strokeStyle = metal;
   ctx.stroke();
-  drawLantern(ctx, left + 10, mid, 12, lit ? sky : metal);
-  ctx.fillStyle = lit ? sky : gutted ? cold : cream;
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.fillStyle = metal;
   ctx.font = `bold 12px ${FONT.display}`;
-  ctx.fillText(numerals[index], left + 25, mid + 1);
-  drawWickGlyph(ctx, post.wick, left + 42, mid, 14, gutted ? cold : undefined);
-  ctx.fillStyle = lit ? sky : gutted ? cold : lamp;
-  ctx.font = `bold 12px ${FONT.body}`;
-  ctx.fillText(`+${post.glow} LIGHT`, left + 76, mid + 1, 48);
+  if (paired) {
+    drawWickGlyph(ctx, post.wick, left - 15, mid, 18, gutted ? cold : undefined);
+    ctx.fillText(`${numerals[index]} · +${post.glow}`, left + 3, mid + 1, 28);
+    ctx.fillStyle = metal + '80';
+    ctx.fillRect(left + 33, mid - 6, 1, 12);
+    ctx.fillRect(left + end, mid - 6, 1, 12);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = yours > theirs ? cream : yours < theirs ? '#8cb4d4' : cold;
+    ctx.font = `bold 16px ${FONT.body}`;
+    ctx.fillText(`${yours} v ${theirs}`, left + (34 + end) / 2, mid + 1, end - 39);
+  } else {
+    drawLantern(ctx, left - 14, mid, 16, metal);
+    ctx.fillText(numerals[index], left + 3, mid + 1);
+    drawWickGlyph(ctx, post.wick, left + 23, mid, 14);
+    ctx.fillText(`+${post.glow} LIGHT`, left + 32, mid + 1, 39);
+  }
+  ctx.font = `bold 11px ${FONT.body}`;
+  ctx.textAlign = 'right';
+  ctx.fillStyle = metal;
+  ctx.fillText(status, left + cardW - 3, mid + 1, cardW - end - 5);
+  ctx.restore();
 }
 
 function drawSeat(ctx, post, side, x, top, playLog, lit, gutted, hover) {
@@ -55,11 +98,12 @@ function drawSeat(ctx, post, side, x, top, playLog, lit, gutted, hover) {
   const card = post[side];
   if (card) {
     const opposite = side === 'you' ? post.rival : post.you;
+    const power = powerOf(card, post, playLog);
     drawCard(ctx, card, left, top, cardW, cardH, {
-      postWick: post.wick, power: powerOf(card, post, playLog),
+      postWick: post.wick, power,
       snuffed: opposite?.charm === 'snuff', lit, dim: gutted ? .25 : 0,
     });
-    return;
+    return power;
   }
   ctx.save();
   ctx.globalAlpha *= hover ? .8 : .3;
@@ -89,13 +133,15 @@ export function drawPosts(ctx, state, clock, effects, hoverSeat) {
     const winner = override === 'you' || override === 'rival' ? override : result?.winner;
     const gutted = winner === null;
     if (winner) drawLight(ctx, x, winner);
-    drawSeat(ctx, post, 'rival', x, rivalY, state.playLog, winner === 'rival', gutted, false);
-    drawSeat(ctx, post, 'you', x, yourY, state.playLog, winner === 'you', gutted, hoverSeat === index);
-    drawTag(ctx, post, index, x, winner, gutted);
+    haze(ctx, x, tagY + tagH / 2, 160, 180, winner ? lamp : '#000000', winner ? .15 : .08, .55);
+    const theirs = drawSeat(ctx, post, 'rival', x, rivalY, state.playLog, winner === 'rival', gutted, false);
+    const yours = drawSeat(ctx, post, 'you', x, yourY, state.playLog, winner === 'you', gutted, hoverSeat === index);
+    drawTag(ctx, post, index, x, winner, yours, theirs);
+    if (post.glow === 3 && winner === undefined) drawStake(ctx, x + cardW / 2, post.rival?.charm === 'choke');
     if (effects && result?.glow && !shown.has(result)) {
       shown.add(result);
       effects.flare(x, tagY + tagH / 2);
-      effects.float(`+${result.glow} LIGHT`, x, tagY - 12, lamp);
+      floatLight(effects, index, `+${result.glow} LIGHT`);
     }
   });
   ctx.restore();

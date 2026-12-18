@@ -6,12 +6,11 @@ import { playCard, passTurn, finishRound } from './state.js';
 import { chooseIntent, commitIntent } from './ai.js';
 import { drawBackdrop } from './draw/scenery.js';
 import { drawCard } from './draw/card.js';
-import { drawPosts, postPoint } from './draw/board.js';
-import { drawHud, drawIntent, drawHands, drawFooter, handRect, passButton } from './draw/hud.js';
+import { drawPosts, postPoint, floatLight } from './draw/board.js';
+import { drawHud, drawIntent, drawHands, drawFooter, handRect, passButton, oilAnchor } from './draw/hud.js';
 import { createEffects } from './draw/effects.js';
 
 const { yourHand } = LAYOUT;
-const gaugeX = { you: 290, rival: 990 };
 const revealTime = 2.4;
 
 function contains(p, { x, y, w, h }) {
@@ -72,14 +71,19 @@ export function createTableScene(ctx, app) {
     beginYourTurn();
   }
 
+  function floatOil(text, side, color) {
+    const { x, y } = oilAnchor(side);
+    effects.float(text, x, y, color, { rise: 38 });
+  }
+
   function enter(payload) {
     state = payload?.state ?? app.state;
     if (demoIsFrozen(state)) {
       clock = .6;
       phase = 'demo';
       for (const { text, side, post } of state.demo.floats) {
-        if (side) effects.float(text, gaugeX[side], 42, WICKS.ember.color);
-        else effects.float(text, postPoint(post).x - 125, LAYOUT.table.tagY + 32, COLORS.lamp);
+        if (side) floatOil(text, side, WICKS.ember.color);
+        else floatLight(effects, post, text);
       }
       effects.update(clock);
       return;
@@ -122,7 +126,7 @@ export function createTableScene(ctx, app) {
     if (card.charm === 'kindle') {
       app.audio?.kindle?.();
       const gain = state[side].oil - oil;
-      if (gain) effects.float(`+${gain} OIL`, gaugeX[side], 64, COLORS.lamp, { rise: 34 });
+      if (gain) floatOil(`+${gain} OIL`, side, COLORS.lamp);
     }
     if (side === 'rival') state.intent = null;
     // Include the flight in the interval between consecutive Snuffer plays.
@@ -167,7 +171,7 @@ export function createTableScene(ctx, app) {
     if (board[i][winner].charm === 'choke') {
       const loser = winner === 'you' ? 'rival' : 'you';
       reveal[loser].oil = Math.max(0, reveal[loser].oil - 2);
-      effects.float('−2 OIL', gaugeX[loser], 65, WICKS.ember.color, { rise: 36 });
+      floatOil('−2 OIL', loser, WICKS.ember.color);
       effects.shake(6);
       app.audio?.choke?.();
     }
@@ -288,13 +292,24 @@ export function createTableScene(ctx, app) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('PASS [P]', x + w / 2, y + h / 2);
-    if (hoverSeat >= 0 && canPlay(state, 'you', selectedCard(), hoverSeat).ok) {
+    const card = selectedCard();
+    if (card && hoverSeat >= 0 && canPlay(state, 'you', card, hoverSeat).ok) {
       const seat = seatRect(hoverSeat, 'you');
       roundRect(ctx, seat.x, seat.y, seat.w, seat.h, 10);
       ctx.shadowColor = COLORS.lamp;
       ctx.shadowBlur = 12;
       ctx.lineWidth = 4;
       ctx.stroke();
+      ctx.shadowBlur = 0;
+      const post = state.posts[hoverSeat];
+      const { yourPower, rivalPower, winner } = settlePost(card, post.rival, post, state.playLog);
+      const result = winner === 'you' ? 'TAKES POST' : winner ? 'LOSES' : 'GUTTERS';
+      const mid = seat.x + seat.w / 2;
+      roundRect(ctx, mid - 100, seat.y - 28, 200, 26, 5);
+      ctx.fillStyle = COLORS.brass;
+      ctx.fill();
+      ctx.fillStyle = COLORS.sky;
+      ctx.fillText(`+${yourPower} vs ${rivalPower} · ${result}`, mid, seat.y - 15);
     }
     if (clock < flashUntil) {
       ctx.fillStyle = WICKS.ember.color;
@@ -329,10 +344,10 @@ export function createTableScene(ctx, app) {
     if (!results[i].glow || t >= 1) return;
     // Magnify the chip already painted by drawPosts, including its ECHO power.
     const seat = seatRect(i, results[i].winner);
-    const x = seat.x + seat.w + 29, y = seat.y + seat.h / 2;
+    const w = seat.w * .52, x = seat.x + seat.w - w, y = seat.y + seat.h - 20;
     const scale = 1 + .32 * Math.sin(Math.PI * t);
-    ctx.drawImage(ctx.canvas, x - 22, y - 15, 44, 30,
-      x - 22 * scale, y - 15 * scale, 44 * scale, 30 * scale);
+    ctx.drawImage(ctx.canvas, x, y, w, 20,
+      x - w * (scale - 1) / 2, y - 10 * (scale - 1), w * scale, 20 * scale);
   }
 
   function draw() {
@@ -350,11 +365,21 @@ export function createTableScene(ctx, app) {
       view.phase = 'hand';
       view.turn = side;
     }
+    ctx.save();
+    ctx.fillStyle = COLORS.brass;
+    ctx.font = `bold 22px ${FONT.display}`;
+    ctx.letterSpacing = '2px';
+    ctx.fillText('FOGLIGHT', 24, 235);
+    ctx.letterSpacing = '0px';
+    ctx.globalAlpha = .7;
+    ctx.font = `italic 12px ${FONT.display}`;
+    ctx.fillText('a duel of lamplighters', 24, 252);
+    ctx.restore();
     drawHud(ctx, view, clock);
     drawIntent(ctx, view, state.intent, clock);
     drawPosts(ctx, view, phase === 'demo' ? 0 : clock, effects, hoverSeat);
     if (reveal) drawChipPop();
-    if (phase === 'you') drawControls();
+    if (phase === 'you' || phase === 'demo') drawControls();
     if (phase === 'you' && slides.length) {
       // Keep the full row width while drawHands skips cards still in flight.
       for (const side of ['you', 'rival']) {

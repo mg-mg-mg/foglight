@@ -9,8 +9,8 @@ export function createEffects() {
   let remaining = 0, duration = 0, amplitude = 0;
   let dx = 0, dy = 0;
 
-  function float(text, x, y, color, { size = 22, life = 1.1, rise = 46, bold = true } = {}) {
-    labels.push({ text, x, y, color, size: Math.max(12, size), life, rise, bold, age: 0 });
+  function float(text, x, y, color, { size = 22, life = 1.1, rise = 46, bold = true, align = 'center' } = {}) {
+    labels.push({ text, x, y, color, size: Math.max(12, size), life, rise, bold, align, age: 0 });
   }
 
   function embers(x, y, count, color) {
@@ -71,14 +71,14 @@ export function createEffects() {
       ctx.arc(p.x + p.vx * travel, p.y - p.vy * travel, p.radius, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.shadowColor = COLORS.sky;
     ctx.shadowBlur = 4;
     for (const item of labels) {
       const t = item.age / item.life;
-      ctx.globalAlpha = alpha * (1 - t * t);
+      ctx.globalAlpha = alpha * (1 - t ** 4);
       ctx.font = `${item.bold ? 'bold ' : ''}${item.size}px ${FONT.body}`;
+      ctx.textAlign = item.align;
       ctx.fillStyle = item.color;
       ctx.fillText(item.text, item.x, item.y - item.rise * t);
     }

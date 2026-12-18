@@ -1,4 +1,5 @@
 import { W, COLORS, FONT, T, roundRect } from './theme.js';
+import { cardLabel } from './cards.js';
 import { statsOf } from './state.js';
 import { drawBackdrop } from './draw/scenery.js';
 import { createEffects } from './draw/effects.js';
@@ -9,7 +10,7 @@ const center = W / 2, lamps = [420, center, 860];
 const numerals = ['I', 'II', 'III'];
 const countTime = 1.2, interval = countTime / lamps.length;
 
-function describeFinish(state, win) {
+function describeFinish(state) {
   let strongest;
   state.lastSettle?.posts.forEach(({ winner, yourPower, rivalPower }, index) => {
     if (!winner) return;
@@ -17,12 +18,25 @@ function describeFinish(state, win) {
     if (!strongest || power > strongest.power) strongest = { winner, power, index };
   });
   if (!strongest) {
-    return win ? `You held the pier with ${state.you.light} Light.`
-      : `The Snuffer took the pier with ${state.rival.light} Light.`;
+    const best = statsOf(state).bestPost;
+    return best ? `Best post: Post ${numerals[best.index]} +${best.glow} Light.` : '';
   }
   const { winner, power, index } = strongest;
-  const who = winner === 'you' ? 'you' : 'the Snuffer';
-  return `${win ? 'As the fog lifted' : 'As the fog closed in'}, ${who} took Post ${numerals[index]} with ${power} power.`;
+  const card = (state.lastSettle.board ?? state.posts)[index][winner];
+  const owner = winner === 'you' ? 'Your' : "The Snuffer's";
+  return `${owner} ${cardLabel(card)} took Post ${numerals[index]} with ${power} power.`;
+}
+
+function subtitle({ round, you, rival }, win, tieBreak) {
+  const suffix = ['th', 'st', 'nd', 'rd'][round] ?? 'th';
+  const bell = `${round}${suffix} bell.`;
+  if (win) {
+    if (!rival.oil) return `The Snuffer's lamp guttered at the ${bell}`;
+    if (you.light >= 12) return `You took the twelfth Light at the ${bell}`;
+    return `You kept the pier lit at the ${bell}`;
+  }
+  if (tieBreak) return 'The fog keeps the pier.';
+  return 'Your oil is spent; the posts go dark one by one.';
 }
 
 function drawStats(ctx, state, win, clock) {
@@ -70,7 +84,7 @@ export function createResultScene(ctx, app) {
     win = state.outcome === 'win';
     clock = payload.scene === 'result' ? T.win : 0;
     effects = createEffects();
-    flavour = describeFinish(state, win);
+    flavour = describeFinish(state);
   }
 
   function update(dt) {
@@ -114,9 +128,7 @@ export function createResultScene(ctx, app) {
     const tieBreak = state.round === 6 && state.you.oil > 0 && state.rival.light < 12;
     ctx.fillText(win ? 'YOU KEPT THE PIER LIT' : tieBreak ? 'THE FOG KEEPS THE PIER' : 'LAMP OUT', center, 305);
     ctx.font = `italic 23px ${FONT.display}`;
-    const suffix = ['th', 'st', 'nd', 'rd'][state.round] ?? 'th';
-    ctx.fillText(win ? `The Snuffer's lamp guttered at the ${state.round}${suffix} bell.`
-      : 'Your oil is spent; the posts go dark one by one.', center, 370);
+    ctx.fillText(subtitle(state, win, tieBreak), center, 370);
     drawStats(ctx, state, win, clock);
     ctx.fillStyle = cream;
     ctx.font = `italic 22px ${FONT.display}`;

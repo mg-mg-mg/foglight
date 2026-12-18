@@ -15,10 +15,10 @@ export const WICKS = {
 
 export const LAYOUT = {
   hud: { y: 0, h: 88 },
-  rivalHand: { y: 92, h: 126, x: 52, cardW: 84, cardH: 118, gap: 8 },
+  rivalHand: { y: 104, h: 114, x: 52, cardW: 84, cardH: 110, gap: 8 },
   intent: { x: 664, y: 94, w: 560, h: 120 },
-  table: { y: 216, h: 340, centers: [320, 640, 960], cardW: 104, cardH: 146, rivalY: 240, tagY: 390, tagH: 20, yourY: 414 },
-  yourHand: { y: 562, h: 180, cardW: 118, cardH: 164, gap: 12, lift: 16 },
+  table: { y: 216, h: 340, centers: [320, 640, 960], cardW: 104, cardH: 146, rivalY: 222, tagY: 372, tagH: 20, yourY: 396 },
+  yourHand: { y: 577, h: 180, cardW: 118, cardH: 164, gap: 12, lift: 16 },
   footer: { y: 744, h: 56, ruleY: 764, stripY: 788 },
 };
 

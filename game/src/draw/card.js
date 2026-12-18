@@ -6,7 +6,7 @@ export const CARD_RATIO = 118 / 166;
 const { sky, cloth, cream, brass, lamp } = COLORS;
 const ink = '#121B1D';
 const frame = 5, radius = 10, edge = 3, hoverScale = 1.04;
-const chipH = 22, bandAngle = -.38;
+const chipH = 20, bandAngle = -.38;
 const turn = 2 * Math.PI;
 
 // Artwork uses a centred 20-unit square so the HUD and card share the same silhouettes.
@@ -73,8 +73,8 @@ function drawPlate(ctx, card, w, h, top, bottom) {
   }
   drawCharmIcon(ctx, charm, 15, middle - 5, 14, lamp);
   ctx.fillStyle = cream;
-  ctx.font = `bold 13px ${FONT.body}`;
-  ctx.fillText(charm.toUpperCase(), w / 2 + 8, middle - 5, w - 32);
+  ctx.font = `bold 14px ${FONT.body}`;
+  ctx.fillText(charm.toUpperCase(), w / 2 + 8, middle - 5, w - 30);
   ctx.fillStyle = brass;
   ctx.font = `bold 12px ${FONT.body}`;
   ctx.fillText(CHARM_TEXT[charm], w / 2, middle + 6, w - 14);
@@ -103,7 +103,7 @@ function drawFace(ctx, card, w, h, postWick, powered) {
     const row = cost < 3 ? 0 : i < 2 ? -1 : 1;
     const x = w * (.82 - .2 * (i % 2));
     ctx.beginPath();
-    ctx.arc(x, mid + row * w * .09, w * .08, 0, turn);
+    ctx.arc(x, mid + row * w * .09, w * .085, 0, turn);
     ctx.fill();
     ctx.stroke();
   }
@@ -146,7 +146,7 @@ function drawBack(ctx, w, h) {
 }
 
 function drawPower(ctx, power, x, y, w) {
-  const chipW = w * .62;
+  const chipW = w * .52;
   ctx.fillStyle = brass;
   ctx.strokeStyle = ink;
   ctx.lineWidth = 2;
@@ -154,13 +154,13 @@ function drawPower(ctx, power, x, y, w) {
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = ink;
-  ctx.font = `bold 20px ${FONT.body}`;
+  ctx.font = `bold 18px ${FONT.body}`;
   ctx.fillText(power, x, y, chipW - frame);
 }
 
 export function drawCard(ctx, card, x, y, w, h, opts = {}) {
   const { faceUp = true, power = null, lit = false, snuffed = false, hover = false,
-    dim = 0, alpha = 1, scale = 1, glow = 0, postWick, chipX = w / 2, chipY = h - chipH / 2 } = opts;
+    dim = 0, alpha = 1, scale = 1, glow = 0, postWick, chipX = w * .74, chipY = h - chipH / 2 } = opts;
   ctx.save();
   ctx.globalAlpha *= alpha;
   ctx.translate(x + w / 2, y + h / 2 - (hover ? LAYOUT.yourHand.lift : 0));

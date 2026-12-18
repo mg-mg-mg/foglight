@@ -9,7 +9,7 @@ const bands = [
   [269, 620, 48, 5, .12], [299, 570, 38, 14, .14], [347, 520, 64, 9, .08],
 ];
 
-function haze(ctx, x, y, rx, ry, color, opacity, core = 0) {
+export function haze(ctx, x, y, rx, ry, color, opacity, core = 0) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(rx, ry);
@@ -111,7 +111,7 @@ export function drawBackdrop(ctx, clock, mood = 'table') {
   }
   drawPier(ctx);
   haze(ctx, W / 2, 497, 720, 265, cloth, 1, .7);
-  haze(ctx, W / 2, 535, 590, 245, lamp, .1);
+  haze(ctx, W / 2, 535, 590, 245, lamp, mood === 'table' ? .04 : .1);
   for (let i = 0; i < 12; i++) {
     const t = clock * (3 + i % 5);
     const x = (i * 347 + t) % W, y = 425 + 180 * Math.sin(t * .025 + i * 5);
