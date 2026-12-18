@@ -1,3 +1,7 @@
+[![make.fun · best-card-game-20261218-0000](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun/bounty/best-card-game-20261218-0000?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
+[![rank](https://make.fun/badge/best-card-game-20261218-0000/mg-mg-mg/foglight/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
+[![reward](https://make.fun/badge/best-card-game-20261218-0000/mg-mg-mg/foglight/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
+
 # FOGLIGHT — a duel of lamplighters
 
 A two-player card duel played on a foggy harbour pier, written as plain static files: HTML, ES
@@ -21,4 +25,4 @@ Play it: serve `game/` from any static server and open `game/index.html` in desk
 - `main.ts` — the hand-in program: copies `game/` and `screenshots/` to `/output`, writes `dossier.json`
 - `shots.json` — the query each screenshot was taken with
 
-MIT licensed.
+Entry for make.fun's [Make the best card game](https://make.fun/bounty/best-card-game-20261218-0000) bounty (best-card-game-20261218-0000). MIT licensed.
