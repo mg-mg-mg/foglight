@@ -49,7 +49,7 @@ export function shotFromQuery(search) {
   };
   state.rival = {
     oil: 11, light: 4, deck: [], play: [],
-    hand: ['thorn-8', 'ember-5', 'tide-3', 'gale-8'].map(card),
+    hand: ['thorn-8', 'tide-8', 'tide-3', 'gale-8'].map(card),
   };
   state.round = 3;
   state.phase = 'hand';
@@ -64,19 +64,24 @@ export function shotFromQuery(search) {
   ];
   // Freeze the plan before the last two draws and the contested third post.
   state.intent = chooseIntent(state);
-  state.rival.hand.push(card('ember-7'), card('gale-5'));
-  state.posts[2].you = card('ember-4');
-  state.posts[2].rival = card('tide-8');
+  state.rival.hand.push(card('ember-7'), card('ember-4'));
+  state.posts[2].rival = card('ember-5');
+  state.selectedId = 'ember-3';
   for (const post of [0, 1, 2]) {
     for (const side of ['you', 'rival']) {
       const played = state.posts[post][side];
+      if (!played) continue;
       state[side].play.push(played);
       state.playLog.push({ side, card: played, post });
     }
   }
+  const visible = [...state.you.hand, ...state.rival.hand, ...state.you.play, ...state.rival.play];
+  for (const side of ['you', 'rival']) {
+    state[side].deck = deck.filter(item => !visible.includes(item)).slice(0, 12);
+  }
   state.demo = {
     lit: ['you', 'rival', null],
-    floats: [{ text: '−2 OIL', side: 'you' }, { text: '+1 LIGHT', post: 0 }],
+    floats: [{ text: '−2 OIL', side: 'rival' }],
     note: 'CHOKE: your lantern drinks 2 oil',
   };
   return { scene: 'table', state };

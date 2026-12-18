@@ -81,6 +81,7 @@ export function createTableScene(ctx, app) {
     if (demoIsFrozen(state)) {
       clock = .6;
       phase = 'demo';
+      hoverSeat = recommendedPost(state, selectedCard());
       for (const { text, side, post } of state.demo.floats) {
         if (side) floatOil(text, side, WICKS.ember.color);
         else floatLight(effects, post, text);
@@ -151,7 +152,7 @@ export function createTableScene(ctx, app) {
     // finishRound replaces the posts and log but refills both hands in place.
     reveal = { ...state, lastSettle: { posts: [] } };
     for (const side of ['you', 'rival']) {
-      reveal[side] = { ...state[side], hand: state[side].hand.slice() };
+      reveal[side] = { ...state[side], hand: state[side].hand.slice(), deck: state[side].deck.slice() };
     }
     state.lastSettle = finishRound(state);
     state.lastSettle.board = reveal.posts;
@@ -305,11 +306,16 @@ export function createTableScene(ctx, app) {
       const { yourPower, rivalPower, winner } = settlePost(card, post.rival, post, state.playLog);
       const result = winner === 'you' ? 'TAKES POST' : winner ? 'LOSES' : 'GUTTERS';
       const mid = seat.x + seat.w / 2;
-      roundRect(ctx, mid - 100, seat.y - 28, 200, 26, 5);
+      const preview = phase === 'demo'
+        ? `${yourPower} v ${rivalPower} · ${result} ${'I'.repeat(hoverSeat + 1)} · +${post.glow} LIGHT`
+        : `+${yourPower} vs ${rivalPower} · ${result}`;
+      const width = phase === 'demo' ? ctx.measureText(preview).width + 24 : 200;
+      const baseline = phase === 'demo' ? seat.y + seat.h - 18 : seat.y - 15;
+      roundRect(ctx, mid - width / 2, baseline - 13, width, 26, 5);
       ctx.fillStyle = COLORS.brass;
       ctx.fill();
       ctx.fillStyle = COLORS.sky;
-      ctx.fillText(`+${yourPower} vs ${rivalPower} · ${result}`, mid, seat.y - 15);
+      ctx.fillText(preview, mid, baseline);
     }
     if (clock < flashUntil) {
       ctx.fillStyle = WICKS.ember.color;

@@ -14,7 +14,7 @@ const roundY = 76, hazeRadius = 160;
 const small = 12, body = 13, roundSize = 14, labelSize = 20;
 const panelX = W - margin - panel.w, inset = 16, headerY = 17, labelY = 46;
 const symbolSize = 22, symbolGap = 32, targetY = 73, reasonY = 96, lineH = 17;
-const reasonWidth = panel.w - inset * 2, readingY = 68, hoverScale = 1.04;
+const reasonWidth = 360, readingY = 68, hoverScale = 1.04;
 const rule = 'Higher power takes the post · +2 for its own Wick · 12 Light wins';
 const contents = '36 CARDS · 4 WICKS · 5 CHARMS · 3 POSTS · 6 ROUNDS · 2 LAMPS';
 
@@ -188,7 +188,12 @@ export function drawHands(ctx, state, clock, hover) {
   label(ctx, '1·2·3 play · ←/→ choose · Enter best post · P pass · M sound',
     handRect('you', state.you.hand.length, 0).x + 94, yourHand.y - 20, small, cream);
   for (const side of ['rival', 'you']) {
-    const player = side === 'you', hand = state[side].hand;
+    const player = side === 'you', { hand, deck } = state[side];
+    const deckX = player ? 1100 : 1050, deckY = player ? 582 : 103;
+    for (let i = Math.min(3, deck.length) - 1; i >= 0; i--) {
+      drawCard(ctx, deck[i], deckX + i * 6, deckY - i * 3, 60, 84, { faceUp: false });
+    }
+    label(ctx, `DECK ${deck.length}`, deckX + 32, deckY + 94, small, brass, 'center');
     label(ctx, player ? 'YOUR HAND' : 'THE SNUFFER · HAND OPEN — YOU SEE EVERY CARD',
       handRect(side, hand.length, 0).x, player ? yourHand.y - 20 : rivalHand.y - 8, 11);
     hand.forEach((card, i) => {

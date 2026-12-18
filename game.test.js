@@ -74,11 +74,24 @@ test('all posts score before checking the outcome', () => {
   assert.equal(state.rival.light, 13);
 });
 
-test('table shot logs every seat and freezes the Snuffer’s plan', () => {
+test('table shot logs occupied seats and freezes the Snuffer’s plan', () => {
   const { state } = shotFromQuery('?shot=table&seed=7');
   assert.ok(demoIsFrozen(state));
-  assert.deepEqual(settleRound(state).posts.map(p => [p.yourPower, p.rivalPower]), [[11, 7], [8, 11], [6, 8]]);
-  assert.deepEqual(state.playLog.map(entry => entry.post), [0, 0, 1, 1, 2, 2]);
+  assert.deepEqual(settleRound(state).posts.map(p => [p.yourPower, p.rivalPower]), [[11, 7], [8, 11], [0, 7]]);
+  const post = state.posts[2];
+  const selected = state.you.hand.find(item => item.id === state.selectedId);
+  assert.equal(selected.id, 'ember-3');
+  assert.equal(post.rival.id, 'ember-5');
+  assert.equal(post.you, null);
+  assert.deepEqual(settlePost(selected, post.rival, post, state.playLog),
+    { winner: 'you', yourPower: 8, rivalPower: 7 });
+  for (const keeper of [state.you, state.rival]) {
+    assert.equal(keeper.deck.length, 12);
+    assert.equal(keeper.hand.length, 6);
+  }
+  const visible = [...state.you.hand, ...state.rival.hand, ...state.you.play, ...state.rival.play];
+  assert.equal(new Set(visible.map(item => item.id)).size, 17);
+  assert.deepEqual(state.playLog.map(entry => entry.post), [0, 0, 1, 1, 2]);
   for (const { side, post, card } of state.playLog) assert.equal(card, state.posts[post][side]);
   assert.deepEqual(state.intent, { cardId: 'thorn-8', postIndex: 2, reason: "It wants Post III's 3 Glow" });
 });

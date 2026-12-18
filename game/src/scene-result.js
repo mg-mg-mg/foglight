@@ -1,5 +1,6 @@
 import { W, COLORS, FONT, T, roundRect } from './theme.js';
 import { cardLabel } from './cards.js';
+import { mulberry32 } from './rng.js';
 import { statsOf } from './state.js';
 import { drawBackdrop } from './draw/scenery.js';
 import { createEffects } from './draw/effects.js';
@@ -78,6 +79,9 @@ function drawStats(ctx, state, win, clock) {
 
 export function createResultScene(ctx, app) {
   let state, win, clock, effects, flavour;
+  const field = createEffects();
+  const random = mulberry32(11);
+  let nextBurst = 0;
 
   function enter(payload) {
     state = payload.state;
@@ -92,6 +96,13 @@ export function createResultScene(ctx, app) {
     clock += dt;
     effects.update(dt);
     if (!win) return;
+    field.update(dt * .22);
+    if (clock >= nextBurst) {
+      for (let i = 0; i < 18; i++) {
+        field.embers(random() * W, 450 + random() * 360, 1, lamp);
+      }
+      nextBurst = clock + .85;
+    }
     lamps.forEach((x, i) => {
       const start = i * interval;
       if (previous <= start && clock > start) {
@@ -113,8 +124,24 @@ export function createResultScene(ctx, app) {
     ctx.fillRect(0, 155, W, 253);
     lamps.forEach((x, i) => {
       const t = Math.max(0, Math.min(1, (clock - i * interval) / interval));
+      if (win) {
+        const beam = ctx.createLinearGradient(x, 138, x, 430);
+        beam.addColorStop(0, lamp + '55');
+        beam.addColorStop(1, lamp + '00');
+        ctx.save();
+        ctx.globalAlpha = t;
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(x - 26, 138);
+        ctx.lineTo(x + 26, 138);
+        ctx.lineTo(x + 160, 430);
+        ctx.lineTo(x - 160, 430);
+        ctx.fill();
+        ctx.restore();
+      }
       drawLantern(ctx, x, 104, clock + i, win ? Math.min(1, t * 4) : 1 - t);
     });
+    if (win) field.draw(ctx);
     effects.draw(ctx);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

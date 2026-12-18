@@ -1,12 +1,13 @@
 import { W, COLORS, FONT, WICKS, roundRect } from './theme.js';
 import { createGame } from './state.js';
-import { CHARM_TEXT } from './cards.js';
+import { buildDeck, CHARM_TEXT } from './cards.js';
 import { drawBackdrop } from './draw/scenery.js';
 import { drawCard, drawWickGlyph, drawCharmIcon } from './draw/card.js';
 import { drawFooter } from './draw/hud.js';
 
 const { sky, brass, lamp, cream, fog } = COLORS;
 const center = W / 2;
+const fronts = buildDeck().filter(card => card.id === 'ember-3' || card.id === 'tide-8');
 
 function seedFromQueryOrRandom() {
   const seed = new URLSearchParams(location.search).get('seed')?.trim();
@@ -97,13 +98,13 @@ function drawLogo(ctx, clock) {
   ctx.restore();
 }
 
-function drawRules(ctx, hand) {
+function drawRules(ctx) {
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       ctx.save();
-      ctx.translate(center + side * 472, 529);
-      ctx.rotate(side * (.43 - i * .29));
-      drawCard(ctx, hand[side < 0 ? i : i + 3], -55, -178, 110, 156, { faceUp: i === 2 });
+      ctx.translate(center + side * 482, 529);
+      ctx.rotate(side * (.56 - i * .20));
+      drawCard(ctx, fronts[side < 0 ? 0 : 1], -55, -178, 110, 156, { faceUp: i === 4 });
       ctx.restore();
     }
   }
@@ -175,7 +176,7 @@ export function createTitleScene(ctx, app) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       drawLogo(ctx, clock);
-      drawRules(ctx, app.state.you.hand);
+      drawRules(ctx);
       drawLegend(ctx);
       drawPrompt(ctx, clock, 'PRESS ENTER TO LIGHT THE LAMPS');
       ctx.restore();
